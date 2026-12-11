@@ -13,6 +13,7 @@ in
       ../../modules/nixos/flatpak.nix
       ../../modules/nixos/wayland.nix
       ../../modules/nixos/gamedev.nix
+      ./mouse-jiggle.nix
 
       ./kill-bluetooth-on-sleep.nix
 #       ./modules/nixos/network-mounts-tailscale.nix
@@ -28,11 +29,13 @@ in
     users.users.matt = {
         isNormalUser = true;
         description = "matt-lappy";
-        extraGroups = [ "networkmanager" "wheel" ];
+        extraGroups = [ "networkmanager" "wheel" "podman" "adbusers" "dialout" ];
         shell = pkgs.bash;
         packages = with pkgs; [
+            bat
             ktailctl  # Tailscale GUI
             acpica-tools
+            android-tools
         ];
     };
 
@@ -45,6 +48,7 @@ in
     boot.loader.systemd-boot.enable = true;
     boot.loader.efi.canTouchEfiVariables = true;
     boot.kernelPackages = pkgs.linuxPackages_latest;
+
     # 4/3/26 This disables PSR-SU (display power saving feature) to resolve artifacting issues
     # Try turning it back on sometime later, maybe the issue eventually gets fixed.
     boot.kernelParams = [
@@ -57,8 +61,14 @@ in
       enable = true;
       theme = "bgrt"; # UEFI's logo
     };
-    services.displayManager.sddm.enable = true;
 
+    services.bootvine.enable = true; # Cool powerup/shutdown sequence
+    services.bootvine.kmscon.enable = true; # Looks nicer?
+    # Todo: set to a nice font.
+    #services.kmscon.config.font-name = "JetBrainsMono Nerd Font Mono";
+
+#     services.displayManager.sddm.enable = true;
+    services.displayManager.plasma-login-manager.enable = true;
     # Quieter boot
     boot.initrd.verbose = false;
     boot.consoleLogLevel = 0;
@@ -100,9 +110,30 @@ in
 #         SuspendState=mem
 #     '';
     systemd.sleep.settings.Sleep = {
-        HibernateDelaySec = "2h";
+        HibernateDelaySec = "1h";
         SuspendState="mem";
     };
+    # ──────────────────────────────────────────
+    # Hibernate / Suspend-to-RAM configuration
+    # ──────────────────────────────────────────
+
+    # Set a sensible hibernate image size (8 GB)
+    # - This shrinks the image from ~12-13 GB to ~8 GB
+    # - Reduces resume time significantly
+    # - Avoids the aggressive "set to 0" approach that drops all cache
+    systemd.services.setHibernateImageSize = {
+      description = "Set hibernate image size for faster resume";
+      wantedBy = [ "multi-user.target" ];
+
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${pkgs.bash}/bin/bash -c 'echo 8589934592 > /sys/power/image_size'";
+      };
+    };
+
+    # ──────────────────────────────────────────
+
 
     # platform and cpu options
     nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
@@ -122,6 +153,5 @@ in
 
     # Fingerprint sensor is too buggy in KDE. Remove it.
     services.fprintd.enable = false;
-
     system.stateVersion = "23.11"; # Did you read the comment?
 }
