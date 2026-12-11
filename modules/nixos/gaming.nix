@@ -36,6 +36,10 @@
             remotePlay.openFirewall = true; # Open ports in the firewall for Steam Remote Play
             dedicatedServer.openFirewall = true; # Open ports in the firewall for Source games
             gamescopeSession.enable = true;
+            extraPackages = with pkgs; [
+                gtk2
+                libnotify
+            ];
         };
         gamescope = {
             enable = true;

@@ -3,7 +3,7 @@
 {
     services.monado = {
         enable = true;
-        defaultRuntime = true;
+        defaultRuntime = false;
     };
     
     systemd.user.services.monado.environment = {
@@ -26,7 +26,11 @@
         kdePackages.kdialog
         zenity
     ];
+    hardware.steam-hardware.enable = true;
+    hardware.graphics.enable32Bit = true;
 
+    # bigscreen_beyond.patch will need updated again after switching to kernel 7.3
+    # grab from here: https://vronlinux.org/docs/hardware/bigscreen-beyond/
     boot.kernelPatches = [
         {
             name = "beyondfix";
@@ -36,14 +40,16 @@
             name = "beyondfix-dsc";
             patch = ./bigscreen_beyond_dsc.patch;
         }
-    # {
-    #     name = "amdgpu-ignore-ctx-privileges";
-    #     patch = pkgs.fetchpatch {
-    #         name = "cap_sys_nice_begone.patch";
-    #         url = "https://github.com/Frogging-Family/community-patches/raw/master/linux61-tkg/cap_sys_nice_begone.mypatch";
-    #         hash = "sha256-Y3a0+x2xvHsfLax/uwycdJf3xLxvVfkfDVqjkxNaYEo=";
-    #     };
-    # }
+        # Supposed to get steam to stop asking for superuser permissions when starting steamvr.
+        # It doesn't.
+        {
+            name = "amdgpu-ignore-ctx-privileges";
+            patch = pkgs.fetchpatch {
+                name = "cap_sys_nice_begone.patch";
+                url = "https://github.com/Frogging-Family/community-patches/raw/master/linux61-tkg/cap_sys_nice_begone.mypatch";
+                hash = "sha256-Y3a0+x2xvHsfLax/uwycdJf3xLxvVfkfDVqjkxNaYEo=";
+            };
+        }
     ];
 
     # Udev rules for bigscreen beyond
@@ -59,29 +65,40 @@
     '';
 
     # OpenVR configuration for user matt
-    home-manager.users.matt = { 
-        xdg.configFile."openxr/1/active_runtime.json".source = "${pkgs.monado}/share/openxr/1/openxr_monado.json";
-        xdg.configFile."openvr/openvrpaths.vrpath".text = ''
-        {
-            "config" :
-            [
-            "~/.local/share/Steam/config"
-            ],
-            "external_drivers" : 
-            [
-                "/run/media/matt/4578532b-0faa-44cc-b0fb-ce0991329478/home/pop_desktop/steam_library/steamapps/common/Bigscreen Beyond Driver"
-            ],
-            "jsonid" : "vrpathreg",
-            "log" :
-            [
-            "~/.local/share/Steam/logs"
-            ],
-            "runtime" :
-            [
-            "${pkgs.opencomposite}/lib/opencomposite"
-            ],
-            "version" : 1
-        }
-        '';
-    };
+#     home-manager.users.matt = {
+#         xdg.configFile."openxr/1/active_runtime.json".source = "${pkgs.monado}/share/openxr/1/openxr_monado.json";
+#         xdg.configFile."openvr/openvrpaths.vrpath".text = ''
+#         {
+#             "config" :
+#             [
+#             "~/.local/share/Steam/config"
+#             ],
+#             "external_drivers" :
+#             [
+#                 "/run/media/matt/4578532b-0faa-44cc-b0fb-ce0991329478/home/pop_desktop/steam_library/steamapps/common/Bigscreen Beyond Driver"
+#             ],
+#             "jsonid" : "vrpathreg",
+#             "log" :
+#             [
+#             "~/.local/share/Steam/logs"
+#             ],
+#             "runtime" :
+#             [
+#             "${pkgs.opencomposite}/lib/opencomposite"
+#             ],
+#             "version" : 1
+#         }
+#         '';
+        ## Make steam the default OpenXR runtime
+#         xdg.configFile."openxr/1/active_runtime.json".text = ''
+#         {
+#             "file_format_version": "1.0.0",
+#             "runtime": {
+#             "VALVE_runtime_is_steamvr": true,
+#             "library_path": "/home/matt/.local/share/Steam/steamapps/common/SteamVR/bin/linux64/vrclient.so",
+#             "name": "SteamVR"
+#             }
+#         }
+#         '';
+#     };
 }
