@@ -143,7 +143,7 @@ in
     programs.fish.shellAliases= {
       cat = "bat --paging=never";
       rebuild = "sudo nixos-rebuild switch --impure --flake /etc/nixos/#nixos_laptop";
-      upgrade = "sudo nixos-rebuild switch --impure --upgrade --flake /etc/nixos/#nixos_laptop";
+      upgrade = "sudo nix flake update --flake ~/nixos/flake.nix && sudo nixos-rebuild switch --impure --upgrade --flake /etc/nixos/#nixos_laptop";
     };
     # Set up tailscale (disable stable modules)
     disabledModules = [ "services/networking/tailscale.nix" ];
